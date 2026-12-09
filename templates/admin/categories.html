@@ -1,0 +1,51 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf, form_errors with context %}
+{% block admin_title %}კატეგორიები{% endblock %}
+
+{% block admin_content %}
+<div class="admin-grid admin-grid--split">
+  <section class="admin-card admin-card--wide">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>კატეგორია</th><th>ბმული</th><th class="num">პროდუქტები</th><th class="num">რიგი</th><th></th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td><div class="cell-product"><img src="{{ c.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="" width="44" height="44" loading="lazy"><div><strong>{{ c.name }}</strong><span class="muted">{{ c.description }}</span></div></div></td>
+              <td><a href="{{ url_for('shop.products', category=c.slug) }}" class="muted">/{{ c.slug }}</a></td>
+              <td class="num">{{ counts.get(c.id, 0) }}</td>
+              <td class="num">{{ c.sort_order }}</td>
+              <td class="actions">
+                <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.categories', edit=c.id) }}">რედაქტირება</a>
+                <form method="post" action="{{ url_for('admin.category_delete', category_id=c.id) }}" data-confirm="წაიშალოს კატეგორია „{{ c.name }}“?">
+                  {{ csrf() }}<button class="btn btn--danger-ghost btn--sm" type="submit">წაშლა</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted center">კატეგორიები ჯერ არ არის.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card__head"><h2>{{ 'რედაქტირება: ' ~ editing.name if editing else 'ახალი კატეგორია' }}</h2></div>
+    {{ form_errors(errors) }}
+    <form method="post" action="{{ url_for('admin.categories') }}" class="stack">
+      {{ csrf() }}
+      {% if editing %}<input type="hidden" name="id" value="{{ editing.id }}">{% endif %}
+      <div class="field"><label for="c-name">სახელი *</label><input id="c-name" class="input" name="name" value="{{ editing.name if editing else request.form.get('name', '') }}" required></div>
+      <div class="field"><label for="c-slug">ბმული (slug)</label><input id="c-slug" class="input" name="slug" value="{{ editing.slug if editing else '' }}" placeholder="ავტომატურად სახელიდან"></div>
+      <div class="field"><label for="c-desc">აღწერა</label><input id="c-desc" class="input" name="description" value="{{ editing.description if editing else '' }}"></div>
+      <div class="field"><label for="c-img">სურათის ბმული</label><input id="c-img" class="input" name="image_url" type="url" value="{{ editing.image_url if editing else '' }}"></div>
+      <div class="field"><label for="c-order">რიგითობა</label><input id="c-order" class="input" name="sort_order" type="number" value="{{ editing.sort_order if editing else 0 }}"></div>
+      <div class="admin-form__actions">
+        {% if editing %}<a class="btn btn--ghost" href="{{ url_for('admin.categories') }}">გაუქმება</a>{% endif %}
+        <button class="btn btn--primary" type="submit">შენახვა</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block admin_title %}დაფა{% endblock %}
+
+{% block admin_content %}
+<div class="stat-grid">
+  <div class="stat-card stat-card--dark">
+    <span>შემოსავალი</span><strong>{{ stats.revenue|price }}</strong><small>გაუქმებულების გარეშე</small>
+  </div>
+  <div class="stat-card"><span>შეკვეთები</span><strong>{{ stats.order_count }}</strong><small>საშუალო: {{ stats.average_order|price }}</small></div>
+  <div class="stat-card"><span>მომხმარებლები</span><strong>{{ stats.user_count }}</strong><small>რეგისტრირებული</small></div>
+  <div class="stat-card"><span>აქტიური პროდუქტები</span><strong>{{ stats.product_count }}</strong><small>{{ stats.low_stock|length }} მცირე მარაგით</small></div>
+</div>
+
+<div class="admin-grid">
+  <section class="admin-card admin-card--wide">
+    <div class="admin-card__head"><h2>შემოსავალი — ბოლო 14 დღე</h2></div>
+    <div class="bar-chart" role="img" aria-label="შემოსავლის გრაფიკი">
+      {% for day, value, pct in stats.series %}
+        <div class="bar-chart__col" title="{{ day.strftime('%d.%m') }} — {{ value|price }}">
+          <span class="bar-chart__bar" style="height: {{ [pct, 2]|max }}%"></span>
+          <span class="bar-chart__label">{{ day.strftime('%d.%m') }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card__head"><h2>სტატუსები</h2></div>
+    <ul class="status-list">
+      {% for key, count in stats.status_counts.items() %}
+        <li><span class="status status--{{ labels[key][1] }}">{{ labels[key][0] }}</span><strong>{{ count }}</strong></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="admin-card admin-card--wide">
+    <div class="admin-card__head"><h2>ბოლო შეკვეთები</h2><a href="{{ url_for('admin.orders') }}">ყველა →</a></div>
+    {% if stats.recent_orders %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>ნომერი</th><th>მომხმარებელი</th><th>თარიღი</th><th>სტატუსი</th><th class="num">თანხა</th></tr></thead>
+        <tbody>
+          {% for o in stats.recent_orders %}
+            <tr>
+              <td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}"><strong>{{ o.order_number }}</strong></a></td>
+              <td>{{ o.full_name }}</td><td class="muted">{{ o.created_at|datetime }}</td>
+              <td>{{ status_badge(o) }}</td><td class="num">{{ o.total|price }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">შეკვეთები ჯერ არ არის.</p>{% endif %}
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card__head"><h2>ტოპ პროდუქტები</h2></div>
+    {% if stats.top_products %}
+      <ol class="rank-list">{% for name, qty in stats.top_products %}<li><span>{{ name }}</span><strong>{{ qty }} ც.</strong></li>{% endfor %}</ol>
+    {% else %}<p class="muted">გაყიდვები ჯერ არ არის.</p>{% endif %}
+
+    <div class="admin-card__head admin-card__head--sub"><h2>მცირე მარაგი</h2></div>
+    {% if stats.low_stock %}
+      <ul class="rank-list">{% for p in stats.low_stock %}<li><a href="{{ url_for('admin.product_edit', product_id=p.id) }}">{{ p.name }}</a><strong class="{{ 'text-danger' if p.stock == 0 }}">{{ p.stock }} ც.</strong></li>{% endfor %}</ul>
+    {% else %}<p class="muted">ყველა პროდუქტი საკმარისი რაოდენობითაა.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

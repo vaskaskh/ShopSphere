@@ -1,0 +1,40 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block admin_title %}ფასდაკლებები{% endblock %}
+
+{% block admin_content %}
+<div class="admin-toolbar">
+  <p class="muted">კუპონები მოწმდება სერვერზე: აქტიურობა, ვადა, მინიმალური თანხა და გამოყენების ლიმიტი.</p>
+  <a class="btn btn--primary" href="{{ url_for('admin.discount_form') }}">+ ახალი კუპონი</a>
+</div>
+<div class="admin-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>კოდი</th><th>ტიპი</th><th class="num">მნიშვნელობა</th><th class="num">მინ. თანხა</th><th>ვადა</th><th class="num">გამოყენება</th><th>სტატუსი</th><th></th></tr></thead>
+      <tbody>
+        {% for d in discounts %}
+          {% set st = d.status_label %}
+          <tr>
+            <td><strong class="code">{{ d.code }}</strong><br><span class="muted">{{ d.description }}</span></td>
+            <td>{{ 'პროცენტული' if d.discount_type == 'percentage' else 'ფიქსირებული' }}</td>
+            <td class="num">{{ d.label }}</td>
+            <td class="num">{{ d.min_order|price }}</td>
+            <td class="muted">{{ d.expires_at|datetime if d.expires_at else 'უვადო' }}</td>
+            <td class="num">{{ d.times_used }}{{ ' / ' ~ d.usage_limit if d.usage_limit }}</td>
+            <td><span class="status status--{{ {'აქტიური':'green','გამორთული':'gray','ვადაგასული':'red','დაგეგმილი':'blue','ამოწურული':'amber'}[st] }}">{{ st }}</span></td>
+            <td class="actions">
+              <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.discount_form', discount_id=d.id) }}">რედაქტირება</a>
+              <form method="post" action="{{ url_for('admin.discount_toggle', discount_id=d.id) }}">{{ csrf() }}
+                <button class="btn btn--ghost btn--sm" type="submit">{{ 'გათიშვა' if d.is_active else 'ჩართვა' }}</button></form>
+              <form method="post" action="{{ url_for('admin.discount_delete', discount_id=d.id) }}" data-confirm="წაიშალოს კუპონი {{ d.code }}?">{{ csrf() }}
+                <button class="btn btn--danger-ghost btn--sm" type="submit">წაშლა</button></form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="muted center">კუპონები ჯერ არ არის.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

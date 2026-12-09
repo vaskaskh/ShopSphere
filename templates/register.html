@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, form_errors with context %}
+
+{% block title %}რეგისტრაცია — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth__visual">
+    <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80&auto=format&fit=crop" alt="" width="900" height="1200">
+    <div class="auth__quote">
+      <strong>შემოუერთდით ShopSphere-ს</strong>
+      <span>შეკვეთების ისტორია, სწრაფი გაფორმება და ექსკლუზიური კუპონები.</span>
+    </div>
+  </div>
+  <div class="auth__panel">
+    <form class="auth__form" method="post" action="{{ url_for('auth.register') }}">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+      <h1 class="h1">რეგისტრაცია</h1>
+      <p class="muted">უკვე გაქვთ ანგარიში? <a href="{{ url_for('auth.login', next=request.args.get('next')) }}">შესვლა</a></p>
+
+      {{ form_errors(errors) }}
+
+      <div class="field">
+        <label for="full_name">სახელი და გვარი</label>
+        <input id="full_name" class="input" type="text" name="full_name" value="{{ form.full_name }}" autocomplete="name" required minlength="2" maxlength="120">
+      </div>
+      <div class="field">
+        <label for="email">ელ-ფოსტა</label>
+        <input id="email" class="input" type="email" name="email" value="{{ form.email }}" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="password">პაროლი</label>
+        <div class="password-field">
+          <input id="password" class="input" type="password" name="password" autocomplete="new-password" required minlength="8" data-password-meter>
+          <button type="button" class="password-toggle" data-password-toggle aria-label="პაროლის ჩვენება">ჩვენება</button>
+        </div>
+        <div class="meter" aria-hidden="true"><span data-meter-bar></span></div>
+        <small class="hint">მინიმუმ 8 სიმბოლო, ასოები და ციფრები.</small>
+      </div>
+      <div class="field">
+        <label for="confirm">გაიმეორეთ პაროლი</label>
+        <input id="confirm" class="input" type="password" name="confirm" autocomplete="new-password" required minlength="8">
+      </div>
+      <button class="btn btn--primary btn--lg btn--block" type="submit">ანგარიშის შექმნა</button>
+      <p class="hint hint--center">რეგისტრაციით ეთანხმებით <a href="{{ url_for('shop.info', page='privacy') }}">კონფიდენციალურობის პოლიტიკას</a>.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer %}{% endblock %}

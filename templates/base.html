@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ShopSphere — თანამედროვე ონლაინ მაღაზია{% endblock %}</title>
+  <meta name="description" content="{% block description %}ShopSphere — ხარისხიანი ტანსაცმელი, ფეხსაცმელი, აქსესუარები, ელექტრონიკა და დეკორი საუკეთესო ფასად ლარში.{% endblock %}">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600;700&family=Noto+Serif+Georgian:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">გადასვლა შიგთავსზე</a>
+
+  {% block header %}
+  <div class="announce">
+    <div class="container announce__inner">
+      <span>უფასო მიწოდება 150 ₾-დან</span>
+      <span class="announce__sep" aria-hidden="true">•</span>
+      <span>გამოიყენეთ კოდი <strong>WELCOME20</strong> პირველ შეკვეთაზე</span>
+    </div>
+  </div>
+  <header class="site-header" data-header>
+    <div class="container site-header__inner">
+      <button class="icon-btn nav-toggle" type="button" aria-label="მენიუ" aria-expanded="false" data-nav-toggle>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+
+      <a class="brand" href="{{ url_for('shop.index') }}" aria-label="ShopSphere — მთავარი">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">ShopSphere</span>
+      </a>
+
+      <nav class="main-nav" data-nav aria-label="მთავარი ნავიგაცია">
+        <a href="{{ url_for('shop.index') }}" class="{{ 'is-active' if request.endpoint == 'shop.index' }}">მთავარი</a>
+        <a href="{{ url_for('shop.products') }}" class="{{ 'is-active' if request.endpoint == 'shop.products' and not request.args }}">კატალოგი</a>
+        <div class="nav-dropdown">
+          <button type="button" class="nav-dropdown__toggle" data-dropdown-toggle aria-expanded="false">კატეგორიები
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="nav-dropdown__menu">
+            {% for c in nav_categories() %}
+              <a href="{{ url_for('shop.products', category=c.slug) }}">{{ c.name }}</a>
+            {% endfor %}
+          </div>
+        </div>
+        <a href="{{ url_for('shop.products', on_sale=1, sort='discount') }}" class="nav-sale">ფასდაკლებები</a>
+        <a href="{{ url_for('shop.info', page='delivery') }}">მიწოდება</a>
+      </nav>
+
+      <form class="header-search" action="{{ url_for('shop.products') }}" method="get" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" placeholder="მოძებნეთ პროდუქტი..." value="{{ request.args.get('q', '') if request.endpoint == 'shop.products' else '' }}" aria-label="ძიება">
+      </form>
+
+      <div class="header-actions">
+        {% if current_user %}
+          <div class="account-menu">
+            <button class="avatar-btn" type="button" data-dropdown-toggle aria-expanded="false" aria-label="ანგარიში">
+              <span class="avatar">{{ current_user.initials }}</span>
+            </button>
+            <div class="account-menu__panel">
+              <div class="account-menu__head">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>{{ current_user.email }}</span>
+              </div>
+              <a href="{{ url_for('auth.profile') }}">ჩემი პროფილი</a>
+              <a href="{{ url_for('orders.history') }}">ჩემი შეკვეთები</a>
+              {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">ადმინისტრირება</a>{% endif %}
+              <form action="{{ url_for('auth.logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">გამოსვლა</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a class="icon-btn" href="{{ url_for('auth.login') }}" aria-label="შესვლა" title="შესვლა">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          </a>
+        {% endif %}
+        <a class="icon-btn cart-btn" href="{{ url_for('cart.view') }}" aria-label="კალათა">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+          {% set count = cart_count() %}
+          <span class="cart-badge {{ 'is-empty' if not count }}" data-cart-count>{{ count }}</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" data-nav-backdrop></div>
+  {% endblock %}
+
+  <div class="toast-stack" data-toast-stack aria-live="polite">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="toast toast--{{ category }}" role="status">
+        <span class="toast__dot" aria-hidden="true"></span>
+        <span>{{ message }}</span>
+        <button type="button" class="toast__close" aria-label="დახურვა" data-toast-close>×</button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <main id="main">{% block content %}{% endblock %}</main>
+
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand--light" href="{{ url_for('shop.index') }}">
+          <span class="brand__mark" aria-hidden="true"></span><span class="brand__name">ShopSphere</span>
+        </a>
+        <p>თანამედროვე ონლაინ მაღაზია: ხარისხიანი პროდუქტები, გამჭვირვალე ფასები და სწრაფი მიწოდება მთელ საქართველოში.</p>
+      </div>
+      <div>
+        <h4>მაღაზია</h4>
+        {% for c in nav_categories() %}<a href="{{ url_for('shop.products', category=c.slug) }}">{{ c.name }}</a>{% endfor %}
+      </div>
+      <div>
+        <h4>ანგარიში</h4>
+        {% if current_user %}
+          <a href="{{ url_for('auth.profile') }}">პროფილი</a>
+          <a href="{{ url_for('orders.history') }}">შეკვეთები</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">შესვლა</a>
+          <a href="{{ url_for('auth.register') }}">რეგისტრაცია</a>
+        {% endif %}
+        <a href="{{ url_for('cart.view') }}">კალათა</a>
+      </div>
+      <div>
+        <h4>ინფორმაცია</h4>
+        <a href="{{ url_for('shop.info', page='about') }}">ჩვენ შესახებ</a>
+        <a href="{{ url_for('shop.info', page='delivery') }}">მიწოდება</a>
+        <a href="{{ url_for('shop.info', page='returns') }}">დაბრუნება და გაცვლა</a>
+        <a href="{{ url_for('shop.info', page='privacy') }}">კონფიდენციალურობა</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 ShopSphere. ყველა უფლება დაცულია.</span>
+      <span>ფასები მითითებულია ლარში (₾)</span>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

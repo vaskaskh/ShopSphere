@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+
+{% block title %}ჩემი შეკვეთები — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1 class="h1">ჩემი შეკვეთები</h1>
+    <p class="muted">{{ orders|length }} შეკვეთა</p>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container account-layout">
+    <nav class="account-nav" aria-label="ანგარიში">
+      <a href="{{ url_for('auth.profile') }}">პროფილი</a>
+      <a href="{{ url_for('orders.history') }}" class="is-active">შეკვეთები</a>
+      {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">ადმინისტრირება</a>{% endif %}
+    </nav>
+    <div class="account-main">
+      {% if orders %}
+        {% for o in orders %}
+          <article class="order-card">
+            <header class="order-card__head">
+              <div><span class="muted">შეკვეთა</span><strong>{{ o.order_number }}</strong></div>
+              <div><span class="muted">თარიღი</span><strong>{{ o.created_at|datetime }}</strong></div>
+              <div><span class="muted">სულ</span><strong>{{ o.total|price }}</strong></div>
+              <div>{{ status_badge(o) }}</div>
+            </header>
+            <div class="order-card__body">
+              <div class="thumbs">
+                {% for item in o.items[:4] %}
+                  <img src="{{ item.product_image or url_for('static', filename='images/placeholder.svg') }}" alt="{{ item.product_name }}" width="64" height="64" loading="lazy">
+                {% endfor %}
+                {% if o.items|length > 4 %}<span class="thumbs__more">+{{ o.items|length - 4 }}</span>{% endif %}
+              </div>
+              <a class="btn btn--ghost" href="{{ url_for('orders.detail', order_number=o.order_number) }}">დეტალები</a>
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-6-4-6 4z"/></svg></div>
+          <h2>შეკვეთები ჯერ არ გაქვთ</h2>
+          <p>როგორც კი პირველ შეკვეთას გააფორმებთ, ის აქ გამოჩნდება.</p>
+          <a class="btn btn--primary" href="{{ url_for('shop.products') }}">კატალოგში გადასვლა</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

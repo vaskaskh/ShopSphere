@@ -1,0 +1,42 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block admin_title %}შეკვეთები{% endblock %}
+
+{% block admin_content %}
+<div class="tabs">
+  <a href="{{ url_for('admin.orders', q=q or None) }}" class="{{ 'is-active' if not status }}">ყველა</a>
+  {% for s in statuses %}
+    <a href="{{ url_for('admin.orders', status=s, q=q or None) }}" class="{{ 'is-active' if status == s }}">{{ labels[s][0] }}</a>
+  {% endfor %}
+</div>
+<div class="admin-toolbar">
+  <form class="admin-filter" method="get">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input class="input" type="search" name="q" value="{{ q }}" placeholder="ნომერი, სახელი ან ელ-ფოსტა">
+    <button class="btn btn--ghost" type="submit">ძიება</button>
+  </form>
+  <span class="muted">{{ orders|length }} შეკვეთა</span>
+</div>
+<div class="admin-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>ნომერი</th><th>მომხმარებელი</th><th>თარიღი</th><th class="num">ნივთები</th><th>გადახდა</th><th>სტატუსი</th><th class="num">თანხა</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+          <tr class="row-link">
+            <td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}"><strong>{{ o.order_number }}</strong></a></td>
+            <td>{{ o.full_name }}<br><span class="muted">{{ o.email }}</span></td>
+            <td class="muted">{{ o.created_at|datetime }}</td>
+            <td class="num">{{ o.item_count }}</td>
+            <td>{{ o.payment_status_label }}</td>
+            <td>{{ status_badge(o) }}</td>
+            <td class="num"><strong>{{ o.total|price }}</strong></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted center">შეკვეთები ვერ მოიძებნა.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

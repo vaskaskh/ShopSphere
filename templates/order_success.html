@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+
+{% block title %}შეკვეთა მიღებულია — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--narrow">
+    <div class="success-card" data-reveal>
+      <div class="success-card__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></div>
+      <h1 class="h1">გმადლობთ, შეკვეთა მიღებულია!</h1>
+      <p class="lead">შეკვეთის ნომერი: <strong>{{ order.order_number }}</strong></p>
+      <p class="muted">
+        {% if order.payment_status == 'paid' %}გადახდა წარმატებით დასრულდა (ტრანზაქცია {{ order.payment_reference }}).
+        {% else %}გადახდას განახორციელებთ კურიერთან მიწოდებისას.{% endif %}
+        დადასტურება გაიგზავნება მისამართზე {{ order.email }}.
+      </p>
+
+      <div class="success-card__grid">
+        <div><span>სტატუსი</span>{{ status_badge(order) }}</div>
+        <div><span>ნივთები</span><strong>{{ order.item_count }}</strong></div>
+        <div><span>მიწოდება</span><strong>{{ order.city }}</strong></div>
+        <div><span>სულ</span><strong>{{ order.total|price }}</strong></div>
+      </div>
+
+      <div class="success-card__actions">
+        <a class="btn btn--primary" href="{{ url_for('orders.detail', order_number=order.order_number) }}">შეკვეთის დეტალები</a>
+        <a class="btn btn--ghost" href="{{ url_for('shop.products') }}">შოპინგის გაგრძელება</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

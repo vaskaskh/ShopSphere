@@ -1,0 +1,22 @@
+{
+  "inmemory": {
+    "summary": "101 passed in 33.47s",
+    "date": "06.12.2026",
+    "platform": "Windows 11, Python 3.13.17, pytest 9.2.0",
+    "per_file": {
+      "test_auth.py": 15,
+      "test_cart.py": 10,
+      "test_database.py": 9,
+      "test_discounts.py": 14,
+      "test_edge_cases.py": 13,
+      "test_errors_and_files.py": 16,
+      "test_orders.py": 13,
+      "test_products.py": 11
+    }
+  },
+  "neon": {
+    "summary": "101 passed in 1249.13s (0:20:49)",
+    "users_before": 2,
+    "users_after": 2
+  }
+}

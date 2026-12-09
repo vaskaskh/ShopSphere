@@ -1,0 +1,58 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import status_badge, csrf with context %}
+{% block admin_title %}შეკვეთა {{ order.order_number }}{% endblock %}
+
+{% block admin_content %}
+<a class="link-arrow" href="{{ url_for('admin.orders') }}">← შეკვეთების სია</a>
+<div class="admin-grid admin-grid--split">
+  <section class="admin-card admin-card--wide">
+    <div class="admin-card__head"><h2>პროდუქტები</h2>{{ status_badge(order) }}</div>
+    <ul class="item-table">
+      {% for item in order.items %}
+        <li>
+          <img src="{{ item.product_image or url_for('static', filename='images/placeholder.svg') }}" alt="" width="56" height="56" loading="lazy">
+          <div class="item-table__name">{{ item.product_name }}<span class="muted">{{ item.quantity }} × {{ item.unit_price|price }}</span></div>
+          <strong>{{ item.line_total|price }}</strong>
+        </li>
+      {% endfor %}
+    </ul>
+    <dl class="totals totals--compact">
+      <div><dt>ქვეჯამი</dt><dd>{{ order.subtotal|price }}</dd></div>
+      {% if order.savings > 0 %}<div class="is-saving"><dt>პროდუქტის ფასდაკლება</dt><dd>−{{ order.savings|price }}</dd></div>{% endif %}
+      {% if order.discount > 0 %}<div class="is-saving"><dt>კუპონი {{ order.discount_code }}</dt><dd>−{{ order.discount|price }}</dd></div>{% endif %}
+      <div><dt>მიწოდება</dt><dd>{{ order.shipping|price }}</dd></div>
+      <div class="totals__grand"><dt>სულ</dt><dd>{{ order.total|price }}</dd></div>
+    </dl>
+  </section>
+
+  <div class="stack">
+    <section class="admin-card">
+      <div class="admin-card__head"><h2>სტატუსის განახლება</h2></div>
+      {% if order.allowed_transitions %}
+        <form method="post" class="stack">
+          {{ csrf() }}
+          <select class="select" name="status" aria-label="ახალი სტატუსი">
+            {% for s in order.allowed_transitions %}<option value="{{ s }}">{{ labels[s][0] }}</option>{% endfor %}
+          </select>
+          <button class="btn btn--primary btn--block" type="submit">განახლება</button>
+          <small class="muted">გაუქმებისას მარაგი ავტომატურად აღდგება.</small>
+        </form>
+      {% else %}
+        <p class="muted">შეკვეთა დასრულებულია — სტატუსის შეცვლა აღარ შეიძლება.</p>
+      {% endif %}
+    </section>
+    <section class="admin-card">
+      <div class="admin-card__head"><h2>მომხმარებელი</h2></div>
+      <dl class="info-list">
+        <div><dt>სახელი</dt><dd>{{ order.full_name }}</dd></div>
+        <div><dt>ელ-ფოსტა</dt><dd>{{ order.email }}</dd></div>
+        <div><dt>ტელეფონი</dt><dd>{{ order.phone }}</dd></div>
+        <div><dt>მისამართი</dt><dd>{{ order.city }}, {{ order.address }}</dd></div>
+        {% if order.note %}<div><dt>კომენტარი</dt><dd>{{ order.note }}</dd></div>{% endif %}
+        <div><dt>გადახდა</dt><dd>{{ order.payment_method_label }}<br>{{ order.payment_status_label }}{% if order.payment_reference %} · {{ order.payment_reference }}{% endif %}</dd></div>
+        <div><dt>თარიღი</dt><dd>{{ order.created_at|datetime }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

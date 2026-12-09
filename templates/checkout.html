@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+
+{% block title %}შეკვეთის გაფორმება — ShopSphere{% endblock %}
+
+{% macro field(name, label, type='text', autocomplete='', placeholder='', wide=false) -%}
+  <div class="field {{ 'field--wide' if wide }} {{ 'has-error' if errors.get(name) }}">
+    <label for="f-{{ name }}">{{ label }}</label>
+    <input id="f-{{ name }}" class="input" type="{{ type }}" name="{{ name }}" value="{{ form.get(name, '') }}"
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %} placeholder="{{ placeholder }}" required>
+    {% if errors.get(name) %}<span class="field-error">{{ errors[name] }}</span>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <ol class="steps" aria-label="ეტაპები">
+      <li class="is-done"><a href="{{ url_for('cart.view') }}">კალათა</a></li>
+      <li class="is-current">გაფორმება</li>
+      <li>დადასტურება</li>
+    </ol>
+    <h1 class="h1">შეკვეთის გაფორმება</h1>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <form class="container checkout-layout" method="post" action="{{ url_for('orders.checkout') }}" data-checkout-form novalidate>
+    {{ csrf() }}
+    <div class="checkout-main">
+      <div class="panel">
+        <h2 class="panel__title"><span class="panel__num">1</span>საკონტაქტო ინფორმაცია</h2>
+        <div class="form-grid">
+          {{ field('full_name', 'სახელი და გვარი', autocomplete='name', wide=true) }}
+          {{ field('email', 'ელ-ფოსტა', type='email', autocomplete='email') }}
+          {{ field('phone', 'ტელეფონი', type='tel', autocomplete='tel', placeholder='5XX XX XX XX') }}
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel__title"><span class="panel__num">2</span>მიწოდების მისამართი</h2>
+        <div class="form-grid">
+          {{ field('city', 'ქალაქი', autocomplete='address-level2') }}
+          {{ field('address', 'მისამართი', autocomplete='street-address', placeholder='ქუჩა, სახლი, ბინა') }}
+          <div class="field field--wide">
+            <label for="f-note">კომენტარი კურიერისთვის <span class="muted">(არასავალდებულო)</span></label>
+            <textarea id="f-note" class="input" name="note" rows="3" maxlength="500" placeholder="მაგ.: დამირეკეთ მისვლამდე">{{ form.get('note', '') }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel__title"><span class="panel__num">3</span>გადახდის მეთოდი</h2>
+        <div class="pay-options">
+          {% for key, label in payment_methods.items() %}
+            <label class="pay-option">
+              <input type="radio" name="payment_method" value="{{ key }}" {{ 'checked' if form.payment_method == key }}>
+              <span class="pay-option__box">
+                <span class="pay-option__radio" aria-hidden="true"></span>
+                <span>
+                  <strong>{{ label }}</strong>
+                  <small>{{ 'გადახდა სიმულირდება მყისიერად — ბარათის მონაცემები არ გროვდება.' if key == 'card' else 'გადაიხდით ნაღდით ან ბარათით კურიერთან.' }}</small>
+                </span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if errors.get('payment_method') %}<span class="field-error">{{ errors.payment_method }}</span>{% endif %}
+      </div>
+    </div>
+
+    <aside class="summary-card summary-card--sticky">
+      <h2>თქვენი შეკვეთა</h2>
+      <ul class="mini-lines">
+        {% for line in summary.lines %}
+          <li>
+            <span class="mini-lines__img"><img src="{{ line.product.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="" width="56" height="56"><span class="mini-lines__qty">{{ line.quantity }}</span></span>
+            <span class="mini-lines__name">{{ line.product.name }}</span>
+            <span class="mini-lines__price">{{ line.line_total|price }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <dl class="totals">
+        <div><dt>ქვეჯამი</dt><dd>{{ summary.subtotal|price }}</dd></div>
+        {% if summary.product_savings > 0 %}<div class="is-saving"><dt>პროდუქტის ფასდაკლება (უკვე ასახულია)</dt><dd>−{{ summary.product_savings|price }}</dd></div>{% endif %}
+        {% if summary.coupon %}<div class="is-saving"><dt>კუპონი {{ summary.coupon.code }}</dt><dd>−{{ summary.coupon_discount|price }}</dd></div>{% endif %}
+        <div><dt>მიწოდება</dt><dd>{{ 'უფასო' if summary.shipping == 0 else summary.shipping|price }}</dd></div>
+        <div class="totals__grand"><dt>სულ</dt><dd>{{ summary.total|price }}</dd></div>
+      </dl>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" data-submit-once>შეკვეთის დადასტურება · {{ summary.total|price }}</button>
+      <p class="hint hint--center">დადასტურებით ეთანხმებით <a href="{{ url_for('shop.info', page='returns') }}">დაბრუნების პირობებს</a>.</p>
+    </aside>
+  </form>
+</section>
+{% endblock %}
