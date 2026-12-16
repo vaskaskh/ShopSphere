@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card, price, csrf with context %}
+
+{% block title %}{{ product.name }} — ShopSphere{% endblock %}
+{% block description %}{{ product.description[:150] }}{% endblock %}
+
+{% block content %}
+<section class="section section--tight">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="ნავიგაციის ბილიკი">
+      <a href="{{ url_for('shop.index') }}">მთავარი</a><span>/</span>
+      <a href="{{ url_for('shop.products') }}">კატალოგი</a><span>/</span>
+      {% if product.category %}<a href="{{ url_for('shop.products', category=product.category.slug) }}">{{ product.category.name }}</a><span>/</span>{% endif %}
+      <span>{{ product.name }}</span>
+    </nav>
+
+    <div class="pdp">
+      <div class="pdp__gallery" data-reveal>
+        <div class="pdp__image">
+          <img src="{{ product.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="{{ product.name }}" width="900" height="900">
+          {% if product.is_on_sale %}<span class="badge badge--sale badge--lg">-{{ product.sale_percent }}%</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="pdp__info" data-reveal>
+        <span class="eyebrow">{{ product.brand }}</span>
+        <h1 class="h1">{{ product.name }}</h1>
+        {{ price(product, 'lg') }}
+        {% if product.is_on_sale %}
+          <p class="save-note">თქვენ დაზოგავთ {{ product.savings|price }}</p>
+        {% endif %}
+
+        <p class="pdp__desc">{{ product.description }}</p>
+
+        <div class="stock-line {{ 'is-out' if not product.in_stock else ('is-low' if product.is_low_stock) }}">
+          <span class="stock-dot" aria-hidden="true"></span>{{ product.stock_label }}
+        </div>
+
+        {% if product.in_stock %}
+        <form class="pdp__buy" action="{{ url_for('cart.add') }}" method="post" data-ajax-cart>
+          {{ csrf() }}
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="next" value="{{ url_for('shop.product_detail', product_id=product.id) }}">
+          <div class="qty" data-qty>
+            <button type="button" data-qty-dec aria-label="შემცირება">−</button>
+            <input type="number" name="quantity" value="1" min="1" max="{{ [product.stock, 99]|min }}" aria-label="რაოდენობა">
+            <button type="button" data-qty-inc aria-label="გაზრდა">+</button>
+          </div>
+          <button class="btn btn--primary btn--lg btn--grow" type="submit">კალათაში დამატება</button>
+        </form>
+        {% else %}
+          <button class="btn btn--disabled btn--lg btn--block" type="button" disabled>ამჟამად მარაგში არ არის</button>
+        {% endif %}
+
+        <ul class="pdp__perks">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>უფასო მიწოდება 150 ₾-დან · 1–4 სამუშაო დღე</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>დაბრუნება 14 დღის განმავლობაში</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/></svg>ორიგინალი პროდუქცია და დაცული გადახდა</li>
+        </ul>
+
+        <dl class="spec-list">
+          <div><dt>კატეგორია</dt><dd>{{ product.category.name if product.category }}</dd></div>
+          <div><dt>ბრენდი</dt><dd>{{ product.brand or '—' }}</dd></div>
+          <div><dt>არტიკული</dt><dd>SS-{{ '%05d'|format(product.id) }}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if related %}
+<section class="section section--warm">
+  <div class="container">
+    <div class="section-head"><div><span class="eyebrow">მსგავსი</span><h2 class="h2">შეიძლება მოგეწონოთ</h2></div></div>
+    <div class="product-grid">
+      {% for p in related %}{{ product_card(p) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

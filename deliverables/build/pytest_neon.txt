@@ -1,0 +1,7 @@
+isolated schema created; public.users rows before: 2
+........................................................................ [ 71%]
+.............................                                            [100%]
+101 passed in 1249.13s (0:20:49)
+isolated schema dropped; public.users rows after: 2
+
+[exited with code 0]

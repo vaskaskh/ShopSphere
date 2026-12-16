@@ -1,0 +1,31 @@
+# Render Blueprint — ShopSphere (Flask + Neon PostgreSQL)
+# ბაზა არის Neon-ზე, ამიტომ Render-ზე ცალკე PostgreSQL სერვისი არ იქმნება.
+# DATABASE_URL-ს Render-ის Dashboard-ში თავად შეიყვანთ (sync: false) — კოდში არ ინახება.
+services:
+  - type: web
+    name: shopsphere
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: >-
+      flask --app app db upgrade &&
+      flask --app app seed --if-empty &&
+      gunicorn wsgi:app --workers 2 --threads 4 --timeout 60 --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: FLASK_ENV_NAME
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: SHOPSPHERE_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"

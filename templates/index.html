@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card, csrf with context %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__copy" data-reveal>
+      <span class="eyebrow">ახალი კოლექცია · ზამთარი 2026</span>
+      <h1 class="display">შექმენით სტილი,<br>რომელიც <em>თქვენია</em></h1>
+      <p class="lead">ფრთხილად შერჩეული ტანსაცმელი, აქსესუარები და ტექნოლოგია — გამჭვირვალე ფასებით და მიწოდებით მთელ საქართველოში.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="{{ url_for('shop.products') }}">კატალოგის ნახვა
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="{{ url_for('shop.products', on_sale=1, sort='discount') }}">ფასდაკლებები</a>
+      </div>
+      <dl class="hero__stats">
+        <div><dt>25+</dt><dd>შერჩეული პროდუქტი</dd></div>
+        <div><dt>1–2 დღე</dt><dd>მიწოდება თბილისში</dd></div>
+        <div><dt>14 დღე</dt><dd>დაბრუნების გარანტია</dd></div>
+      </dl>
+    </div>
+    <div class="hero__visual" data-reveal>
+      <div class="hero__img hero__img--main">
+        <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80&auto=format&fit=crop" alt="ShopSphere-ის მაღაზიის ინტერიერი" width="900" height="1100" fetchpriority="high">
+      </div>
+      <div class="hero__img hero__img--float">
+        <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&q=80&auto=format&fit=crop" alt="მინიმალისტური საათი" width="300" height="300">
+      </div>
+      <div class="hero__chip">
+        <span class="hero__chip-dot"></span>
+        <div><strong>-20%</strong><span>ტყავის ქურთუკებზე</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container perks">
+    <div class="perk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><strong>უფასო მიწოდება</strong><span>150 ₾-ზე მეტ შეკვეთაზე</span></div></div>
+    <div class="perk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>დაცული გადახდა</strong><span>ბარათით ან კურიერთან</span></div></div>
+    <div class="perk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><div><strong>მარტივი დაბრუნება</strong><span>14 დღის განმავლობაში</span></div></div>
+    <div class="perk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg><div><strong>ფასდაკლების კოდები</strong><span>ექსკლუზიური შეთავაზებები</span></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <div><span class="eyebrow">კატეგორიები</span><h2 class="h2">პოპულარული მიმართულებები</h2></div>
+      <a class="link-arrow" href="{{ url_for('shop.products') }}">ყველა პროდუქტი →</a>
+    </div>
+    <div class="category-grid">
+      {% for c in categories %}
+        <a class="category-tile {{ 'category-tile--wide' if loop.first }}" href="{{ url_for('shop.products', category=c.slug) }}" data-reveal>
+          <img src="{{ c.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="{{ c.name }}" loading="lazy" width="600" height="600">
+          <div class="category-tile__overlay">
+            <h3>{{ c.name }}</h3>
+            <span>{{ counts.get(c.id, 0) }} პროდუქტი</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if featured %}
+<section class="section section--warm">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <div><span class="eyebrow">რჩეული</span><h2 class="h2">გამორჩეული პროდუქტები</h2></div>
+      <a class="link-arrow" href="{{ url_for('shop.products') }}">მეტის ნახვა →</a>
+    </div>
+    <div class="product-grid">
+      {% for p in featured %}{{ product_card(p, eager=loop.index <= 4) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container promo-grid">
+    <a class="promo promo--dark" href="{{ url_for('shop.products', category='electronics') }}" data-reveal>
+      <div class="promo__copy">
+        <span class="eyebrow eyebrow--light">ტექნოლოგია</span>
+        <h3>ხმა, რომელიც გრძნობ</h3>
+        <p>უსადენო ყურსასმენები და დინამიკები 20%-მდე ფასდაკლებით.</p>
+        <span class="btn btn--light">შეიძინეთ ახლა</span>
+      </div>
+      <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&q=80&auto=format&fit=crop" alt="ყურსასმენები" loading="lazy">
+    </a>
+    <a class="promo promo--sand" href="{{ url_for('cart.view') }}" data-reveal>
+      <div class="promo__copy">
+        <span class="eyebrow">კუპონი</span>
+        <h3>SAVE10</h3>
+        <p>10% ფასდაკლება 100 ₾-ზე მეტი ღირებულების შეკვეთაზე. შეიყვანეთ კოდი კალათაში.</p>
+        <span class="btn btn--primary">კალათაში გადასვლა</span>
+      </div>
+      <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&q=80&auto=format&fit=crop" alt="შოპინგი" loading="lazy">
+    </a>
+  </div>
+</section>
+
+{% if arrivals %}
+<section class="section">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <div><span class="eyebrow">სიახლეები</span><h2 class="h2">ახალი შემოსვლები</h2></div>
+      <a class="link-arrow" href="{{ url_for('shop.products', sort='newest') }}">ყველა სიახლე →</a>
+    </div>
+    <div class="product-grid">
+      {% for p in arrivals %}{{ product_card(p) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if discounted %}
+<section class="section section--warm">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <div><span class="eyebrow eyebrow--sale">შეთავაზებები</span><h2 class="h2">ფასდაკლებული პროდუქტები</h2></div>
+      <a class="link-arrow" href="{{ url_for('shop.products', on_sale=1, sort='discount') }}">ყველა ფასდაკლება →</a>
+    </div>
+    <div class="product-grid">
+      {% for p in discounted %}{{ product_card(p) }}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="newsletter">
+  <div class="container">
+    <div class="newsletter" data-reveal>
+      <div>
+        <span class="eyebrow eyebrow--light">სიახლეების გამოწერა</span>
+        <h2 class="h2 h2--light">მიიღეთ ექსკლუზიური შეთავაზებები პირველმა</h2>
+        <p>ახალი კოლექციები, ფასდაკლების კოდები და სპეციალური აქციები — თვეში მაქსიმუმ ორჯერ.</p>
+      </div>
+      <form class="newsletter__form" action="{{ url_for('shop.newsletter') }}" method="post">
+        {{ csrf() }}
+        <input type="hidden" name="next" value="{{ url_for('shop.index') }}">
+        <label class="sr-only" for="nl-email">ელ-ფოსტა</label>
+        <input id="nl-email" type="email" name="email" placeholder="თქვენი ელ-ფოსტა" required>
+        <button class="btn btn--light" type="submit">გამოწერა</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

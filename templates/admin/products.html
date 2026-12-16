@@ -1,0 +1,60 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block admin_title %}პროდუქტები{% endblock %}
+
+{% block admin_content %}
+<div class="admin-toolbar">
+  <form class="admin-filter" method="get">
+    <input class="input" type="search" name="q" value="{{ q }}" placeholder="სახელით ძიება">
+    <select class="select" name="category" data-autosubmit>
+      <option value="">ყველა კატეგორია</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if category_id == c.id }}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn--ghost" type="submit">ძიება</button>
+  </form>
+  <a class="btn btn--primary" href="{{ url_for('admin.product_new') }}">+ ახალი პროდუქტი</a>
+</div>
+
+<form id="bulk-form" method="post" action="{{ url_for('admin.products_bulk_price') }}" class="bulk-bar"
+      data-confirm="შეიცვალოს მონიშნული პროდუქტების ფასები?">
+  {{ csrf() }}
+  <span>მონიშნულების ფასის ცვლილება:</span>
+  <input class="input input--sm" type="number" name="percent" placeholder="%" min="-90" max="300" required>
+  <button class="btn btn--dark btn--sm" type="submit">გამოყენება</button>
+  <small class="muted">მაგ.: -10 = გაიაფება 10%-ით, 5 = გაძვირება 5%-ით</small>
+</form>
+
+<div class="admin-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th><input type="checkbox" data-check-all aria-label="ყველას მონიშვნა"></th>
+        <th>პროდუქტი</th><th>კატეგორია</th><th class="num">ფასი</th><th class="num">ფასდ.</th><th class="num">მარაგი</th><th>სტატუსი</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for p in products %}
+          <tr class="{{ 'is-muted' if not p.is_active }}">
+            <td><input type="checkbox" name="product_ids" value="{{ p.id }}" form="bulk-form" aria-label="მონიშვნა: {{ p.name }}"></td>
+            <td><div class="cell-product"><img src="{{ p.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="" width="44" height="44" loading="lazy">
+              <div><strong>{{ p.name }}</strong><span class="muted">{{ p.brand }}</span></div></div></td>
+            <td>{{ p.category.name if p.category }}</td>
+            <td class="num">{{ p.price|price }}{% if p.is_on_sale %}<br><small class="text-sale">{{ p.final_price|price }}</small>{% endif %}</td>
+            <td class="num">{{ p.sale_percent ~ '%' if p.sale_percent else '—' }}</td>
+            <td class="num {{ 'text-danger' if p.stock == 0 else ('text-warn' if p.is_low_stock) }}">{{ p.stock }}</td>
+            <td>{% if p.is_active %}<span class="status status--green">აქტიური</span>{% else %}<span class="status status--gray">დამალული</span>{% endif %}
+                {% if p.is_featured %}<span class="status status--violet">რჩეული</span>{% endif %}</td>
+            <td class="actions">
+              <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.product_edit', product_id=p.id) }}">რედაქტირება</a>
+              <form method="post" action="{{ url_for('admin.product_delete', product_id=p.id) }}" data-confirm="წაიშალოს „{{ p.name }}“?">
+                {{ csrf() }}<button class="btn btn--danger-ghost btn--sm" type="submit">წაშლა</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="muted center">პროდუქტები ვერ მოიძებნა.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

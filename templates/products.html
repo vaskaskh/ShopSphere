@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card with context %}
+
+{% block title %}კატალოგი — ShopSphere{% endblock %}
+
+{% macro page_url(page_number) -%}
+  {%- set args = request.args.to_dict(flat=False) -%}
+  {%- set _ = args.update({'page': [page_number]}) -%}
+  {{ url_for('shop.products', **args) }}
+{%- endmacro %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="ნავიგაციის ბილიკი"><a href="{{ url_for('shop.index') }}">მთავარი</a><span>/</span><span>კატალოგი</span></nav>
+    <h1 class="h1">
+      {% if filters.query %}ძიება: „{{ filters.query }}“
+      {% elif filters.category_slugs|length == 1 %}{% for c in categories if c.slug in filters.category_slugs %}{{ c.name }}{% endfor %}
+      {% elif filters.on_sale %}ფასდაკლებები
+      {% else %}ყველა პროდუქტი{% endif %}
+    </h1>
+    <p class="muted">ნაპოვნია {{ total }} პროდუქტი</p>
+  </div>
+</section>
+
+<section class="section section--catalog">
+  <div class="container catalog">
+    <aside class="filters" data-filters id="filters">
+      <form method="get" action="{{ url_for('shop.products') }}" class="filters__form">
+        <div class="filters__head">
+          <h2>ფილტრები</h2>
+          <button type="button" class="icon-btn filters__close" data-filters-close aria-label="დახურვა">×</button>
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="f-q">ძიება</label>
+          <input id="f-q" class="input" type="search" name="q" value="{{ filters.query }}" placeholder="სახელი, ბრენდი...">
+        </div>
+
+        <fieldset class="filter-group">
+          <legend class="filter-label">კატეგორია</legend>
+          {% for c in categories %}
+            <label class="check">
+              <input type="checkbox" name="category" value="{{ c.slug }}" {{ 'checked' if c.slug in filters.category_slugs }}>
+              <span class="check__box" aria-hidden="true"></span>
+              <span>{{ c.name }}</span>
+              <span class="check__count">{{ counts.get(c.id, 0) }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-label">ფასი (₾)</legend>
+          <div class="price-range">
+            <input class="input" type="number" name="min_price" min="0" step="1" placeholder="მინ." value="{{ filters.min_price if filters.min_price is not none else '' }}" aria-label="მინიმალური ფასი">
+            <span>—</span>
+            <input class="input" type="number" name="max_price" min="0" step="1" placeholder="მაქს." value="{{ filters.max_price if filters.max_price is not none else '' }}" aria-label="მაქსიმალური ფასი">
+          </div>
+        </fieldset>
+
+        <fieldset class="filter-group">
+          <legend class="filter-label">ხელმისაწვდომობა</legend>
+          <label class="check"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if filters.in_stock }}><span class="check__box" aria-hidden="true"></span><span>მხოლოდ მარაგში</span></label>
+          <label class="check"><input type="checkbox" name="on_sale" value="1" {{ 'checked' if filters.on_sale }}><span class="check__box" aria-hidden="true"></span><span>მხოლოდ ფასდაკლებით</span></label>
+        </fieldset>
+
+        <input type="hidden" name="sort" value="{{ filters.sort }}">
+        <div class="filters__actions">
+          <button class="btn btn--primary btn--block" type="submit">გამოყენება</button>
+          {% if filters.is_filtered %}<a class="btn btn--ghost btn--block" href="{{ url_for('shop.products') }}">გასუფთავება</a>{% endif %}
+        </div>
+      </form>
+    </aside>
+
+    <div class="catalog__main">
+      <div class="catalog__toolbar">
+        <button class="btn btn--ghost filters-open" type="button" data-filters-open>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> ფილტრები
+        </button>
+        <form method="get" action="{{ url_for('shop.products') }}" class="sort-form">
+          {% for key, values in request.args.lists() if key not in ('sort', 'page') %}
+            {% for v in values %}<input type="hidden" name="{{ key }}" value="{{ v }}">{% endfor %}
+          {% endfor %}
+          <label for="sort">დალაგება:</label>
+          <select id="sort" name="sort" class="select" data-autosubmit>
+            {% for key, option in sort_options.items() %}
+              <option value="{{ key }}" {{ 'selected' if filters.sort == key }}>{{ option[0] }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button class="btn btn--ghost" type="submit">OK</button></noscript>
+        </form>
+      </div>
+
+      {% if products %}
+        <div class="product-grid product-grid--catalog">
+          {% for p in products %}{{ product_card(p, eager=loop.index <= 3) }}{% endfor %}
+        </div>
+        {% if pages > 1 %}
+          <nav class="pagination" aria-label="გვერდები">
+            {% if page > 1 %}<a href="{{ page_url(page - 1) }}" aria-label="წინა">←</a>{% endif %}
+            {% for n in range(1, pages + 1) %}
+              <a href="{{ page_url(n) }}" class="{{ 'is-active' if n == page }}" {{ 'aria-current=page' if n == page }}>{{ n }}</a>
+            {% endfor %}
+            {% if page < pages %}<a href="{{ page_url(page + 1) }}" aria-label="შემდეგი">→</a>{% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+          <h2>პროდუქტები ვერ მოიძებნა</h2>
+          <p>სცადეთ სხვა საძიებო სიტყვა ან შეცვალეთ ფილტრები.</p>
+          <a class="btn btn--primary" href="{{ url_for('shop.products') }}">ყველა პროდუქტის ნახვა</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

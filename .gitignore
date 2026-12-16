@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# საიდუმლოებები და ლოკალური მონაცემები
+.env
+instance/
+*.db
+*.sqlite3
+exports/*.json
+
+# ტესტები
+.pytest_cache/
+.coverage
+htmlcov/
+
+# რედაქტორები / OS
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# პირადი / დროებითი ფაილები
+deliverables/ShopSphere_Presentation_CheatSheet.docx
+deliverables/build/generate_cheatsheet.py
+deliverables/build/cheat_*

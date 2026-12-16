@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, csrf with context %}
+
+{% block title %}შეკვეთა {{ order.order_number }} — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs"><a href="{{ url_for('orders.history') }}">ჩემი შეკვეთები</a><span>/</span><span>{{ order.order_number }}</span></nav>
+    <div class="page-head__row">
+      <h1 class="h1">შეკვეთა {{ order.order_number }}</h1>
+      {{ status_badge(order) }}
+    </div>
+    <p class="muted">გაფორმდა {{ order.created_at|datetime }}</p>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <ol class="timeline">
+      {% for key, label, done in order.progress_steps %}
+        <li class="{{ 'is-done' if done }} {{ 'is-cancel' if key == 'cancelled' }}"><span class="timeline__dot"></span>{{ label }}</li>
+      {% endfor %}
+    </ol>
+
+    <div class="order-detail">
+      <div class="panel">
+        <h2 class="panel__title">პროდუქტები</h2>
+        <ul class="item-table">
+          {% for item in order.items %}
+            <li>
+              <img src="{{ item.product_image or url_for('static', filename='images/placeholder.svg') }}" alt="" width="64" height="64" loading="lazy">
+              <div class="item-table__name">
+                {% if item.product and item.product.is_active %}<a href="{{ url_for('shop.product_detail', product_id=item.product_id) }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}
+                <span class="muted">{{ item.quantity }} × {{ item.unit_price|price }}{% if item.original_price > item.unit_price %} <s>{{ item.original_price|price }}</s>{% endif %}</span>
+              </div>
+              <strong>{{ item.line_total|price }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <aside class="order-detail__side">
+        <div class="panel">
+          <h2 class="panel__title">ჯამი</h2>
+          <dl class="totals">
+            <div><dt>ქვეჯამი</dt><dd>{{ order.subtotal|price }}</dd></div>
+            {% if order.savings > 0 %}<div class="is-saving"><dt>პროდუქტის ფასდაკლება</dt><dd>−{{ order.savings|price }}</dd></div>{% endif %}
+            {% if order.discount > 0 %}<div class="is-saving"><dt>კუპონი {{ order.discount_code }}</dt><dd>−{{ order.discount|price }}</dd></div>{% endif %}
+            <div><dt>მიწოდება</dt><dd>{{ 'უფასო' if order.shipping == 0 else order.shipping|price }}</dd></div>
+            <div class="totals__grand"><dt>სულ</dt><dd>{{ order.total|price }}</dd></div>
+          </dl>
+        </div>
+        <div class="panel">
+          <h2 class="panel__title">მიწოდება და გადახდა</h2>
+          <dl class="info-list">
+            <div><dt>მიმღები</dt><dd>{{ order.full_name }}</dd></div>
+            <div><dt>ტელეფონი</dt><dd>{{ order.phone }}</dd></div>
+            <div><dt>მისამართი</dt><dd>{{ order.city }}, {{ order.address }}</dd></div>
+            {% if order.note %}<div><dt>კომენტარი</dt><dd>{{ order.note }}</dd></div>{% endif %}
+            <div><dt>გადახდა</dt><dd>{{ order.payment_method_label }} · {{ order.payment_status_label }}</dd></div>
+          </dl>
+        </div>
+        {% if order.can_be_cancelled_by_customer and order.user_id == current_user.id %}
+          <form method="post" action="{{ url_for('orders.cancel', order_number=order.order_number) }}" data-confirm="ნამდვილად გსურთ შეკვეთის გაუქმება?">
+            {{ csrf() }}
+            <button class="btn btn--danger-ghost btn--block" type="submit">შეკვეთის გაუქმება</button>
+          </form>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

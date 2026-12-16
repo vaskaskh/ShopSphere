@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} — {{ title }} · ShopSphere{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container container--narrow">
+    <div class="error-page">
+      <span class="error-page__code">{{ code }}</span>
+      <h1 class="h1">{{ title }}</h1>
+      <p class="lead">{{ text }}</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="{{ url_for('shop.index') }}">მთავარ გვერდზე</a>
+        <a class="btn btn--ghost" href="{{ url_for('shop.products') }}">კატალოგი</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

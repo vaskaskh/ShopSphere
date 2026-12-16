@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container container--narrow">
+    <nav class="breadcrumbs"><a href="{{ url_for('shop.index') }}">მთავარი</a><span>/</span><span>{{ page.title }}</span></nav>
+    <h1 class="h1">{{ page.title }}</h1>
+    <p class="lead">{{ page.lead }}</p>
+  </div>
+</section>
+<section class="section section--tight">
+  <div class="container container--narrow info-layout">
+    <nav class="info-nav">
+      {% for key, p in pages.items() %}
+        <a href="{{ url_for('shop.info', page=key) }}" class="{{ 'is-active' if key == slug }}">{{ p.title }}</a>
+      {% endfor %}
+    </nav>
+    <article class="prose">
+      {% for heading, text in page.sections %}
+        <h2>{{ heading }}</h2>
+        <p>{{ text }}</p>
+      {% endfor %}
+      <p><a class="btn btn--primary" href="{{ url_for('shop.products') }}">კატალოგში დაბრუნება</a></p>
+    </article>
+  </div>
+</section>
+{% endblock %}

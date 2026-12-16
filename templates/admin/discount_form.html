@@ -1,0 +1,43 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf, form_errors with context %}
+{% block admin_title %}{{ 'კუპონის რედაქტირება' if discount else 'ახალი კუპონი' }}{% endblock %}
+
+{% macro dt_value(value) -%}
+  {%- if value is string -%}{{ value[:16] }}{%- elif value -%}{{ value.strftime('%Y-%m-%dT%H:%M') }}{%- endif -%}
+{%- endmacro %}
+
+{% block admin_content %}
+<a class="link-arrow" href="{{ url_for('admin.discounts') }}">← კუპონების სია</a>
+{{ form_errors(errors) }}
+<form class="admin-form" method="post">
+  {{ csrf() }}
+  <div class="admin-card">
+    <div class="form-grid">
+      <div class="field"><label for="code">კოდი *</label>
+        <input id="code" class="input input--code" name="code" value="{{ form.get('code', '') }}" required pattern="[A-Za-z0-9_\-]{3,32}" placeholder="SAVE10"></div>
+      <div class="field"><label for="discount_type">ტიპი *</label>
+        <select id="discount_type" class="select" name="discount_type">
+          <option value="percentage" {{ 'selected' if form.get('discount_type') == 'percentage' }}>პროცენტული (%)</option>
+          <option value="fixed" {{ 'selected' if form.get('discount_type') == 'fixed' }}>ფიქსირებული თანხა (₾)</option>
+        </select></div>
+      <div class="field"><label for="value">მნიშვნელობა *</label>
+        <input id="value" class="input" name="value" type="number" step="0.01" min="0.01" value="{{ form.get('value', '') }}" required></div>
+      <div class="field"><label for="min_order">მინიმალური შეკვეთა (₾)</label>
+        <input id="min_order" class="input" name="min_order" type="number" step="0.01" min="0" value="{{ form.get('min_order', '0') }}"></div>
+      <div class="field"><label for="starts_at">დაწყება</label>
+        <input id="starts_at" class="input" name="starts_at" type="datetime-local" value="{{ dt_value(form.get('starts_at')) }}"></div>
+      <div class="field"><label for="expires_at">დასრულება</label>
+        <input id="expires_at" class="input" name="expires_at" type="datetime-local" value="{{ dt_value(form.get('expires_at')) }}"></div>
+      <div class="field"><label for="usage_limit">გამოყენების ლიმიტი</label>
+        <input id="usage_limit" class="input" name="usage_limit" type="number" min="1" value="{{ form.get('usage_limit') or '' }}" placeholder="შეუზღუდავი"></div>
+      <div class="field field--wide"><label for="description">აღწერა</label>
+        <input id="description" class="input" name="description" value="{{ form.get('description', '') }}" maxlength="255"></div>
+      <label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if form.get('is_active') in (True, '1', 'on') }}><span class="check__box"></span><span>აქტიური</span></label>
+    </div>
+  </div>
+  <div class="admin-form__actions">
+    <a class="btn btn--ghost" href="{{ url_for('admin.discounts') }}">გაუქმება</a>
+    <button class="btn btn--primary" type="submit">შენახვა</button>
+  </div>
+</form>
+{% endblock %}

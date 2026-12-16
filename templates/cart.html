@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+
+{% block title %}კალათა — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1 class="h1">საყიდლების კალათა</h1>
+    {% if not summary.is_empty %}<p class="muted">{{ summary.item_count }} ნივთი კალათაში</p>{% endif %}
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+  {% if summary.is_empty %}
+    <div class="empty-state empty-state--large">
+      <div class="empty-state__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg></div>
+      <h2>თქვენი კალათა ცარიელია</h2>
+      <p>დაათვალიერეთ კატალოგი და დაამატეთ მოწონებული პროდუქტები.</p>
+      <a class="btn btn--primary btn--lg" href="{{ url_for('shop.products') }}">შოპინგის დაწყება</a>
+    </div>
+  {% else %}
+    <div class="cart-layout">
+      <div class="cart-items">
+        {% if summary.amount_to_free_shipping > 0 %}
+          <div class="ship-progress">
+            <p>კიდევ <strong>{{ summary.amount_to_free_shipping|price }}</strong> და მიწოდება უფასო იქნება</p>
+            <div class="ship-progress__bar"><span style="width: {{ summary.free_shipping_progress }}%"></span></div>
+          </div>
+        {% else %}
+          <div class="ship-progress ship-progress--done"><p>🎉 თქვენ მიიღეთ <strong>უფასო მიწოდება</strong></p></div>
+        {% endif %}
+
+        {% for line in summary.lines %}
+          {% set p = line.product %}
+          <article class="cart-line">
+            <a class="cart-line__img" href="{{ url_for('shop.product_detail', product_id=p.id) }}">
+              <img src="{{ p.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="{{ p.name }}" width="120" height="120" loading="lazy">
+            </a>
+            <div class="cart-line__info">
+              <span class="product-card__meta">{{ p.category.name if p.category }}</span>
+              <h3><a href="{{ url_for('shop.product_detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+              <div class="cart-line__price">
+                <span>{{ line.unit_price|price }}</span>
+                {% if p.is_on_sale %}<span class="price__was">{{ p.price|price }}</span><span class="badge badge--sale">-{{ p.sale_percent }}%</span>{% endif %}
+              </div>
+              {% if p.stock < line.quantity %}<p class="field-error">მარაგში მხოლოდ {{ p.stock }} ცალია.</p>{% endif %}
+            </div>
+            <div class="cart-line__qty">
+              <form action="{{ url_for('cart.update') }}" method="post" class="qty qty--sm" data-qty data-qty-autosubmit>
+                {{ csrf() }}
+                <input type="hidden" name="product_id" value="{{ p.id }}">
+                <button type="button" data-qty-dec aria-label="შემცირება">−</button>
+                <input type="number" name="quantity" value="{{ line.quantity }}" min="0" max="{{ [p.stock, 99]|min }}" aria-label="რაოდენობა">
+                <button type="button" data-qty-inc aria-label="გაზრდა">+</button>
+                <noscript><button type="submit">განახლება</button></noscript>
+              </form>
+            </div>
+            <div class="cart-line__total">{{ line.line_total|price }}</div>
+            <form action="{{ url_for('cart.remove') }}" method="post" class="cart-line__remove">
+              {{ csrf() }}
+              <input type="hidden" name="product_id" value="{{ p.id }}">
+              <button type="submit" class="icon-btn" aria-label="წაშლა: {{ p.name }}" title="წაშლა">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+              </button>
+            </form>
+          </article>
+        {% endfor %}
+
+        <div class="cart-items__foot">
+          <a class="link-arrow" href="{{ url_for('shop.products') }}">← შოპინგის გაგრძელება</a>
+          <form action="{{ url_for('cart.clear') }}" method="post" data-confirm="ნამდვილად გსურთ კალათის გასუფთავება?">
+            {{ csrf() }}
+            <button class="btn btn--text" type="submit">კალათის გასუფთავება</button>
+          </form>
+        </div>
+      </div>
+
+      <aside class="summary-card">
+        <h2>შეკვეთის შეჯამება</h2>
+
+        {% if summary.coupon %}
+          <div class="coupon-applied">
+            <div><strong>{{ summary.coupon.code }}</strong><span>{{ summary.coupon.description }}</span></div>
+            <form action="{{ url_for('cart.remove_coupon') }}" method="post">{{ csrf() }}<button class="btn btn--text" type="submit">მოხსნა</button></form>
+          </div>
+        {% else %}
+          <form class="coupon-form" action="{{ url_for('cart.apply_coupon') }}" method="post">
+            {{ csrf() }}
+            <label class="sr-only" for="coupon">ფასდაკლების კოდი</label>
+            <input id="coupon" class="input" type="text" name="code" placeholder="ფასდაკლების კოდი" autocomplete="off" required>
+            <button class="btn btn--dark" type="submit">გამოყენება</button>
+          </form>
+          <p class="hint">სცადეთ: SAVE10, WELCOME20 ან SPHERE25</p>
+        {% endif %}
+
+        <dl class="totals">
+          <div><dt>ღირებულება ფასდაკლებამდე</dt><dd>{{ summary.original_subtotal|price }}</dd></div>
+          {% if summary.product_savings > 0 %}<div class="is-saving"><dt>პროდუქტის ფასდაკლება</dt><dd>−{{ summary.product_savings|price }}</dd></div>{% endif %}
+          <div><dt>ქვეჯამი</dt><dd>{{ summary.subtotal|price }}</dd></div>
+          {% if summary.coupon %}<div class="is-saving"><dt>კუპონი ({{ summary.coupon.label }})</dt><dd>−{{ summary.coupon_discount|price }}</dd></div>{% endif %}
+          <div><dt>მიწოდება</dt><dd>{{ 'უფასო' if summary.shipping == 0 else summary.shipping|price }}</dd></div>
+          <div class="totals__grand"><dt>სულ გადასახდელი</dt><dd>{{ summary.total|price }}</dd></div>
+        </dl>
+        {% if summary.total_savings > 0 %}
+          <p class="save-note save-note--box">ჯამში დაზოგავთ {{ summary.total_savings|price }}</p>
+        {% endif %}
+        <a class="btn btn--primary btn--lg btn--block" href="{{ url_for('orders.checkout') }}">შეკვეთის გაფორმება</a>
+        {% if not current_user %}<p class="hint hint--center">გაფორმებისთვის საჭიროა ავტორიზაცია — კალათა შეინახება.</p>{% endif %}
+      </aside>
+    </div>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}

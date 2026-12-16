@@ -1,0 +1,43 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf, form_errors with context %}
+{% block admin_title %}{{ 'პროდუქტის რედაქტირება' if product else 'ახალი პროდუქტი' }}{% endblock %}
+
+{% macro checked(name) -%}{{ 'checked' if form.get(name) in (True, 'on', '1', 'true', 'True') }}{%- endmacro %}
+
+{% block admin_content %}
+<a class="link-arrow" href="{{ url_for('admin.products') }}">← პროდუქტების სია</a>
+{{ form_errors(errors) }}
+<form class="admin-form" method="post">
+  {{ csrf() }}
+  <div class="admin-card">
+    <div class="form-grid">
+      <div class="field field--wide"><label for="name">სახელი *</label>
+        <input id="name" class="input" name="name" value="{{ form.get('name', '') }}" required maxlength="160"></div>
+      <div class="field"><label for="brand">ბრენდი</label>
+        <input id="brand" class="input" name="brand" value="{{ form.get('brand', '') }}" maxlength="80"></div>
+      <div class="field"><label for="category_id">კატეგორია *</label>
+        <select id="category_id" class="select" name="category_id" required>
+          <option value="">აირჩიეთ...</option>
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if form.get('category_id')|string == c.id|string }}>{{ c.name }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="price">ფასი (₾) *</label>
+        <input id="price" class="input" name="price" type="number" step="0.01" min="0.01" value="{{ form.get('price', '') }}" required></div>
+      <div class="field"><label for="sale_percent">ფასდაკლება (%)</label>
+        <input id="sale_percent" class="input" name="sale_percent" type="number" min="0" max="90" value="{{ form.get('sale_percent', 0) }}"></div>
+      <div class="field"><label for="stock">მარაგი *</label>
+        <input id="stock" class="input" name="stock" type="number" min="0" value="{{ form.get('stock', 0) }}" required></div>
+      <div class="field field--wide"><label for="image_url">სურათის ბმული (https://)</label>
+        <input id="image_url" class="input" name="image_url" type="url" value="{{ form.get('image_url', '') }}" placeholder="https://images.unsplash.com/..." data-image-input>
+        <div class="image-preview"><img src="{{ form.get('image_url') or url_for('static', filename='images/placeholder.svg') }}" alt="გადახედვა" data-image-preview></div></div>
+      <div class="field field--wide"><label for="description">აღწერა</label>
+        <textarea id="description" class="input" name="description" rows="5">{{ form.get('description', '') }}</textarea></div>
+      <label class="check"><input type="checkbox" name="is_active" value="1" {{ checked('is_active') }}><span class="check__box"></span><span>აქტიური (ჩანს კატალოგში)</span></label>
+      <label class="check"><input type="checkbox" name="is_featured" value="1" {{ checked('is_featured') }}><span class="check__box"></span><span>რჩეული (მთავარ გვერდზე)</span></label>
+    </div>
+  </div>
+  <div class="admin-form__actions">
+    <a class="btn btn--ghost" href="{{ url_for('admin.products') }}">გაუქმება</a>
+    <button class="btn btn--primary" type="submit">შენახვა</button>
+  </div>
+</form>
+{% endblock %}

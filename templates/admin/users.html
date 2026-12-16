@@ -1,0 +1,40 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block admin_title %}მომხმარებლები{% endblock %}
+
+{% block admin_content %}
+<div class="admin-toolbar">
+  <form class="admin-filter" method="get">
+    <input class="input" type="search" name="q" value="{{ q }}" placeholder="სახელი ან ელ-ფოსტა">
+    <button class="btn btn--ghost" type="submit">ძიება</button>
+  </form>
+  <span class="muted">{{ users|length }} მომხმარებელი</span>
+</div>
+<div class="admin-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>მომხმარებელი</th><th>ტელეფონი</th><th>რეგისტრაცია</th><th class="num">შეკვეთები</th><th>როლი</th><th>სტატუსი</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr class="{{ 'is-muted' if not u.is_active }}">
+            <td><div class="cell-product"><span class="avatar">{{ u.initials }}</span><div><strong>{{ u.full_name }}</strong><span class="muted">{{ u.email }}</span></div></div></td>
+            <td>{{ u.phone or '—' }}</td>
+            <td class="muted">{{ u.created_at|datetime }}</td>
+            <td class="num">{{ order_counts.get(u.id, 0) }}</td>
+            <td>{% if u.is_admin %}<span class="status status--violet">ადმინი</span>{% else %}<span class="status status--gray">მომხმარებელი</span>{% endif %}</td>
+            <td>{% if u.is_active %}<span class="status status--green">აქტიური</span>{% else %}<span class="status status--red">დაბლოკილი</span>{% endif %}</td>
+            <td class="actions">
+              {% if u.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='toggle-role') }}" data-confirm="შეიცვალოს {{ u.email }}-ის როლი?">{{ csrf() }}
+                  <button class="btn btn--ghost btn--sm" type="submit">{{ 'ადმინის მოხსნა' if u.is_admin else 'ადმინად დანიშვნა' }}</button></form>
+                <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='toggle-active') }}">{{ csrf() }}
+                  <button class="btn {{ 'btn--danger-ghost' if u.is_active else 'btn--ghost' }} btn--sm" type="submit">{{ 'დაბლოკვა' if u.is_active else 'აქტივაცია' }}</button></form>
+              {% else %}<span class="muted">თქვენ</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

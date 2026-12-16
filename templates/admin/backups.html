@@ -1,0 +1,44 @@
+{% extends "admin/base_admin.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block admin_title %}სარეზერვო ასლები{% endblock %}
+
+{% block admin_content %}
+<div class="stat-grid stat-grid--3">
+  <form class="backup-card" method="post" action="{{ url_for('admin.backup_export', kind='orders') }}">{{ csrf() }}
+    <h2>შეკვეთების ექსპორტი</h2><p class="muted">ყველა შეკვეთა პროდუქტებითა და ჯამებით (JSON).</p>
+    <button class="btn btn--dark" type="submit">ექსპორტი</button></form>
+  <form class="backup-card" method="post" action="{{ url_for('admin.backup_export', kind='products') }}">{{ csrf() }}
+    <h2>პროდუქტების ასლი</h2><p class="muted">კატალოგის სრული ასლი — შეგიძლიათ ხელახლა შემოიტანოთ.</p>
+    <button class="btn btn--dark" type="submit">ექსპორტი</button></form>
+  <form class="backup-card" method="post" action="{{ url_for('admin.backup_export', kind='full') }}">{{ csrf() }}
+    <h2>სრული ასლი</h2><p class="muted">კატეგორიები, პროდუქტები, კუპონები, მომხმარებლები (პაროლების გარეშე) და შეკვეთები.</p>
+    <button class="btn btn--primary" type="submit">ასლის შექმნა</button></form>
+</div>
+
+<div class="admin-grid admin-grid--split">
+  <section class="admin-card admin-card--wide">
+    <div class="admin-card__head"><h2>შექმნილი ფაილები</h2></div>
+    {% if exports %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>ფაილი</th><th class="num">ზომა</th><th></th></tr></thead>
+        <tbody>
+          {% for f in exports %}
+            <tr><td class="code">{{ f.name }}</td><td class="num">{{ '%.1f'|format(f.size / 1024) }} KB</td>
+              <td class="actions"><a class="btn btn--ghost btn--sm" href="{{ url_for('admin.backup_download', name=f.name) }}">ჩამოტვირთვა</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="muted">ფაილები ჯერ არ შექმნილა.</p>{% endif %}
+  </section>
+
+  <section class="admin-card">
+    <div class="admin-card__head"><h2>პროდუქტების იმპორტი</h2></div>
+    <p class="muted">ატვირთეთ „პროდუქტების ასლის“ ფორმატის JSON ფაილი. არსებული პროდუქტები (იგივე სახელით) განახლდება, ახლები დაემატება.</p>
+    <form method="post" action="{{ url_for('admin.backup_import') }}" enctype="multipart/form-data" class="stack">
+      {{ csrf() }}
+      <input class="input" type="file" name="file" accept=".json,application/json" required>
+      <button class="btn btn--primary" type="submit">იმპორტი</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

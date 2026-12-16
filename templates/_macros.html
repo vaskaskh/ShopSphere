@@ -1,0 +1,53 @@
+{% macro price(product, size='') -%}
+  <div class="price {{ 'price--' ~ size if size }}">
+    <span class="price__now {{ 'is-sale' if product.is_on_sale }}">{{ product.final_price|price }}</span>
+    {% if product.is_on_sale %}<span class="price__was">{{ product.price|price }}</span>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro product_card(product, eager=false) -%}
+  <article class="product-card" data-reveal>
+    <a class="product-card__media" href="{{ url_for('shop.product_detail', product_id=product.id) }}" aria-label="{{ product.name }}">
+      <img src="{{ product.image_url or url_for('static', filename='images/placeholder.svg') }}" alt="{{ product.name }}"
+           loading="{{ 'eager' if eager else 'lazy' }}" width="600" height="600">
+      <div class="product-card__badges">
+        {% if product.is_on_sale %}<span class="badge badge--sale">-{{ product.sale_percent }}%</span>{% endif %}
+        {% if not product.in_stock %}<span class="badge badge--muted">ამოწურულია</span>
+        {% elif product.is_low_stock %}<span class="badge badge--warn">ბოლო {{ product.stock }} ც.</span>{% endif %}
+      </div>
+    </a>
+    <div class="product-card__body">
+      <span class="product-card__meta">{{ product.category.name if product.category }}{% if product.brand %} · {{ product.brand }}{% endif %}</span>
+      <h3 class="product-card__title"><a href="{{ url_for('shop.product_detail', product_id=product.id) }}">{{ product.name }}</a></h3>
+      <div class="product-card__foot">
+        {{ price(product) }}
+        <form action="{{ url_for('cart.add') }}" method="post" data-ajax-cart>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+          <input type="hidden" name="quantity" value="1">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="add-btn" type="submit" {{ 'disabled' if not product.in_stock }}
+                  aria-label="კალათაში დამატება: {{ product.name }}" title="კალათაში დამატება">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro status_badge(order) -%}
+  <span class="status status--{{ order.status_color }}">{{ order.status_label }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro form_errors(errors) -%}
+  {% if errors %}
+    <div class="alert alert--error" role="alert">
+      <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+{%- endmacro %}

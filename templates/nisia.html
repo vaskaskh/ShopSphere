@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+
+{% block title %}ნისიის რვეული — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container container--narrow">
+    <h1 class="h1">ნისიის რვეული 📒</h1>
+    <p class="muted">როგორც უბნის მაღაზიაში: ნივთს ახლა წაიღებთ, ფულს მერე მოიტანთ. ლიმიტი {{ book.limit|price }}, ვადა {{ book.overdue_days }} დღე.</p>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container container--narrow nisia">
+    <div class="nisia-seller">
+      <div class="nisia-seller__avatar" aria-hidden="true">🧔</div>
+      <div class="nisia-seller__bubble">
+        <strong>გამყიდველი გოგი:</strong>
+        <span data-nisia-comment>{{ book.comment }}</span>
+      </div>
+    </div>
+
+    <div class="nisia-meter">
+      <div class="nisia-meter__row">
+        <span>ვალი: <strong data-nisia-debt>{{ book.debt|price }}</strong> / {{ book.limit|price }}</span>
+        <span class="muted">კიდევ შეგიძლიათ: {{ book.left|price }}</span>
+      </div>
+      <div class="nisia-meter__track"><div class="nisia-meter__fill {{ 'is-full' if book.percent >= 90 }}" style="width: {{ book.percent }}%"></div></div>
+    </div>
+
+    <div class="notebook">
+      <div class="notebook__head">
+        <span>ShopSphere · უბნის მაღაზია</span>
+        <span>{{ current_user.full_name }}</span>
+      </div>
+      {% if book.entries %}
+        <ol class="notebook__lines">
+          {% for e in book.entries %}
+            {% set o = e.order %}
+            <li class="notebook__line {{ 'is-paid' if not e.open }} {{ 'is-overdue' if e.overdue }}">
+              <a class="notebook__text" href="{{ url_for('orders.detail', order_number=o.order_number) }}">
+                {{ current_user.full_name.split(' ')[0] }} — {{ o.total|price }}, ჩაწერილია {{ (o.created_at|datetime).split(',')[0] }}
+                <small>({{ o.order_number }}, {{ o.item_count }} ნივთი)</small>
+              </a>
+              {% if e.open %}
+                {% if e.overdue %}<span class="notebook__stamp notebook__stamp--red">ვადა გავიდა!</span>
+                {% else %}<span class="notebook__due">გადაიხადე {{ (e.due|datetime).split(',')[0] }}-მდე</span>{% endif %}
+                <form method="post" action="{{ url_for('orders.nisia_settle') }}">
+                  {{ csrf() }}
+                  <input type="hidden" name="order_number" value="{{ o.order_number }}">
+                  <button class="btn btn--ghost btn--sm" type="submit">გასტუმრება</button>
+                </form>
+              {% elif o.status == 'cancelled' %}
+                <span class="notebook__stamp notebook__stamp--gray">წაშლილია</span>
+              {% else %}
+                <span class="notebook__stamp">გასტუმრებულია ✓</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        {% if book.debt > 0 %}
+          <form class="notebook__foot" method="post" action="{{ url_for('orders.nisia_settle') }}">
+            {{ csrf() }}
+            <span>სულ ვალი: <strong>{{ book.debt|price }}</strong></span>
+            <button class="btn btn--primary" type="submit">მთელი ვალის გასტუმრება</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p class="notebook__empty">რვეულში ჯერ არაფერი გიწერიათ. შეკვეთისას აირჩიეთ „ნისიად — ჩამიწერე რვეულში“.</p>
+      {% endif %}
+    </div>
+    <p class="hint hint--center">ეს სადემონსტრაციო ფუნქციაა — რეალური კრედიტი არ გაიცემა და თანხა არ ჩამოიჭრება.</p>
+  </div>
+</section>
+{% endblock %}

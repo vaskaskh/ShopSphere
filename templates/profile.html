@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, form_errors, status_badge with context %}
+
+{% block title %}ჩემი პროფილი — ShopSphere{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container account-head">
+    <span class="avatar avatar--xl">{{ current_user.initials }}</span>
+    <div>
+      <h1 class="h1">{{ current_user.full_name }}</h1>
+      <p class="muted">{{ current_user.email }} · წევრი {{ current_user.created_at|datetime }}-დან</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container account-layout">
+    <nav class="account-nav" aria-label="ანგარიში">
+      <a href="{{ url_for('auth.profile') }}" class="is-active">პროფილი</a>
+      <a href="{{ url_for('orders.history') }}">შეკვეთები</a>
+      {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">ადმინისტრირება</a>{% endif %}
+    </nav>
+
+    <div class="account-main">
+      {{ form_errors(errors) }}
+      <form class="panel" method="post" action="{{ url_for('auth.profile') }}">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="profile">
+        <h2 class="panel__title">პირადი ინფორმაცია</h2>
+        <div class="form-grid">
+          <div class="field field--wide">
+            <label for="p-name">სახელი და გვარი</label>
+            <input id="p-name" class="input" name="full_name" value="{{ current_user.full_name }}" required>
+          </div>
+          <div class="field">
+            <label for="p-email">ელ-ფოსტა</label>
+            <input id="p-email" class="input" value="{{ current_user.email }}" disabled>
+          </div>
+          <div class="field">
+            <label for="p-phone">ტელეფონი</label>
+            <input id="p-phone" class="input" name="phone" type="tel" value="{{ current_user.phone or '' }}" placeholder="5XX XX XX XX">
+          </div>
+          <div class="field">
+            <label for="p-city">ქალაქი</label>
+            <input id="p-city" class="input" name="city" value="{{ current_user.city or '' }}">
+          </div>
+          <div class="field">
+            <label for="p-address">მისამართი</label>
+            <input id="p-address" class="input" name="address" value="{{ current_user.address or '' }}">
+          </div>
+        </div>
+        <div class="panel__actions"><button class="btn btn--primary" type="submit">შენახვა</button></div>
+      </form>
+
+      <form class="panel" method="post" action="{{ url_for('auth.profile') }}">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="password">
+        <h2 class="panel__title">პაროლის შეცვლა</h2>
+        <div class="form-grid">
+          <div class="field field--wide">
+            <label for="pw-current">მიმდინარე პაროლი</label>
+            <input id="pw-current" class="input" type="password" name="current" autocomplete="current-password" required>
+          </div>
+          <div class="field">
+            <label for="pw-new">ახალი პაროლი</label>
+            <input id="pw-new" class="input" type="password" name="new" autocomplete="new-password" required minlength="8">
+          </div>
+          <div class="field">
+            <label for="pw-confirm">გაიმეორეთ</label>
+            <input id="pw-confirm" class="input" type="password" name="confirm" autocomplete="new-password" required minlength="8">
+          </div>
+        </div>
+        <div class="panel__actions"><button class="btn btn--dark" type="submit">პაროლის განახლება</button></div>
+      </form>
+
+      <div class="panel">
+        <div class="panel__row">
+          <h2 class="panel__title">ბოლო შეკვეთები</h2>
+          <a class="link-arrow" href="{{ url_for('orders.history') }}">ყველა →</a>
+        </div>
+        {% if recent_orders %}
+          <div class="order-list">
+            {% for o in recent_orders %}
+              <a class="order-row" href="{{ url_for('orders.detail', order_number=o.order_number) }}">
+                <strong>{{ o.order_number }}</strong><span class="muted">{{ o.created_at|datetime }}</span>
+                {{ status_badge(o) }}<span class="order-row__total">{{ o.total|price }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">ჯერ შეკვეთები არ გაქვთ. <a href="{{ url_for('shop.products') }}">დაიწყეთ შოპინგი →</a></p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
